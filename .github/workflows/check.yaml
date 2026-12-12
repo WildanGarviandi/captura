@@ -15,6 +15,9 @@ jobs:
   build:
     name: Build (debug)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
     steps:
     - uses: actions/checkout@v4
     - name: Install system dependencies
@@ -25,8 +28,27 @@ jobs:
       uses: Swatinem/rust-cache@v2
     - name: Build
       run: cargo build --verbose
-    - name: Run tests
-      run: cargo test --verbose
+    - name: Install cargo-llvm-cov
+      uses: taiki-e/install-action@v2
+      with:
+        tool: cargo-llvm-cov
+    - name: Run tests with coverage
+      run: |
+        cargo llvm-cov --lcov --output-path lcov.info
+        cargo llvm-cov report | tee coverage-report.txt
+    - name: Comment coverage on PR
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_URL: ${{ github.event.pull_request.html_url }}
+      run: |
+        {
+          echo "## Coverage Report"
+          echo ''
+          echo '```'
+          sed -n '/^Filename/,/^TOTAL/p' coverage-report.txt
+          echo '```'
+        } > coverage-comment.md
+        gh pr comment "$PR_URL" --body-file coverage-comment.md
 
   release-and-merge:
     name: Build release and merge

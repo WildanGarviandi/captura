@@ -6,7 +6,9 @@ use crate::icons::{RecordIcon, RegionIcon, WarningIcon};
 use crate::message::Message;
 use crate::model::{App, FPS_OPTIONS};
 use crate::styles::{record_button_style, secondary_button_style, warning_button_style};
-use iced::widget::{Canvas, Space, button, column, container, pick_list, row, rule, text, text_input};
+use iced::widget::{
+    Canvas, Space, button, column, container, pick_list, row, rule, text, text_input,
+};
 use iced::{Alignment, Element, Length};
 
 pub fn view(app: &App) -> Element<'_, Message> {
@@ -165,4 +167,58 @@ pub fn view(app: &App) -> Element<'_, Message> {
         .width(Length::Shrink)
         .height(Length::Shrink)
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::model::App;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
+
+    fn app() -> App {
+        App {
+            fps: 30,
+            output_dir: "/tmp".to_string(),
+            filename: "recording".to_string(),
+            codec: Codec::H264,
+            format: Format::MP4,
+            region: None,
+            is_recording: false,
+            slurp_installed: true,
+            wf_recorder_installed: true,
+            recording_process: None,
+            status: "Ready".to_string(),
+            notification_stop_flag: None,
+        }
+    }
+
+    // Building the view tree must not panic in any state combination.
+    #[test]
+    fn view_builds_in_default_state() {
+        let _ = view(&app());
+    }
+
+    #[test]
+    fn view_builds_while_recording_with_region() {
+        let mut a = app();
+        a.is_recording = true;
+        a.region = Some("0,0 640x480".to_string());
+        a.notification_stop_flag = Some(Arc::new(AtomicBool::new(false)));
+        let _ = view(&a);
+    }
+
+    #[test]
+    fn view_builds_without_slurp() {
+        let mut a = app();
+        a.slurp_installed = false;
+        let _ = view(&a);
+    }
+
+    #[test]
+    fn view_builds_with_wf_recorder_warning() {
+        let mut a = app();
+        a.wf_recorder_installed = false;
+        let _ = view(&a);
+    }
 }

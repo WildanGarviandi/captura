@@ -93,3 +93,69 @@ pub fn warning_button_style() -> impl Fn(&Theme, button::Status) -> button::Styl
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn shade_lightens_and_darkens_channels() {
+        let c = Color::from_rgb(0.5, 0.5, 0.5);
+        let lighter = shade(c, 0.1);
+        assert!((lighter.r - 0.6).abs() < 1e-6);
+        assert!((lighter.g - 0.6).abs() < 1e-6);
+        assert!((lighter.b - 0.6).abs() < 1e-6);
+
+        let darker = shade(c, -0.1);
+        assert!((darker.r - 0.4).abs() < 1e-6);
+        assert!((darker.g - 0.4).abs() < 1e-6);
+        assert!((darker.b - 0.4).abs() < 1e-6);
+    }
+
+    #[test]
+    fn shade_clamps_to_unit_range() {
+        let bright = shade(Color::from_rgb(0.9, 0.9, 0.9), 0.5);
+        assert_eq!(bright.r, 1.0);
+        assert_eq!(bright.g, 1.0);
+        assert_eq!(bright.b, 1.0);
+
+        let dark = shade(Color::from_rgb(0.1, 0.1, 0.1), -0.5);
+        assert_eq!(dark.r, 0.0);
+        assert_eq!(dark.g, 0.0);
+        assert_eq!(dark.b, 0.0);
+    }
+
+    #[test]
+    fn record_button_style_switches_color_by_recording_state() {
+        let recording = record_button_style(true)(&Theme::Dark, button::Status::Active);
+        let idle = record_button_style(false)(&Theme::Dark, button::Status::Active);
+
+        let Some(Background::Color(c)) = recording.background else {
+            panic!("expected a color background");
+        };
+        assert!(c.r > 0.8 && c.g < 0.3, "recording button should be red");
+
+        let Some(Background::Color(c)) = idle.background else {
+            panic!("expected a color background");
+        };
+        assert!(
+            c.r < 0.3 && c.g < 0.3 && c.b < 0.3,
+            "idle button should be dark neutral"
+        );
+    }
+
+    #[test]
+    fn record_button_hover_is_lighter_than_active() {
+        let style = record_button_style(true);
+        let active = style(&Theme::Dark, button::Status::Active);
+        let hovered = style(&Theme::Dark, button::Status::Hovered);
+
+        let Some(Background::Color(a)) = active.background else {
+            panic!("expected a color background");
+        };
+        let Some(Background::Color(h)) = hovered.background else {
+            panic!("expected a color background");
+        };
+        assert!(h.r > a.r && h.g > a.g && h.b > a.b);
+    }
+}

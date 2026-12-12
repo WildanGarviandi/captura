@@ -24,7 +24,8 @@ impl fmt::Display for Codec {
 }
 
 impl Codec {
-    pub const ALL: &'static [Codec] = &[Codec::H264, Codec::H265, Codec::VP8, Codec::VP9, Codec::AV1];
+    pub const ALL: &'static [Codec] =
+        &[Codec::H264, Codec::H265, Codec::VP8, Codec::VP9, Codec::AV1];
 
     /// The `-c` argument passed to `wf-recorder`.
     pub fn wf_arg(&self) -> &'static str {
@@ -58,5 +59,15 @@ mod tests {
         assert_eq!(Codec::VP8.wf_arg(), "libvpx");
         assert_eq!(Codec::VP9.wf_arg(), "libvpx-vp9");
         assert_eq!(Codec::AV1.wf_arg(), "libaom-av1");
+    }
+
+    #[test]
+    fn test_all() {
+        assert_eq!(Codec::ALL.len(), 5);
+        assert!(Codec::ALL.contains(&Codec::H264));
+        assert!(Codec::ALL.contains(&Codec::H265));
+        assert!(Codec::ALL.contains(&Codec::VP8));
+        assert!(Codec::ALL.contains(&Codec::VP9));
+        assert!(Codec::ALL.contains(&Codec::AV1));
     }
 }

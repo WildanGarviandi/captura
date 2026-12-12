@@ -45,3 +45,18 @@ pub async fn install_slurp() -> Result<(), String> {
             }
         })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn finds_executables_present_on_path() {
+        assert!(cmd_exists("sh"));
+    }
+
+    #[test]
+    fn reports_missing_executables() {
+        assert!(!cmd_exists("captura-definitely-not-a-real-binary-xyz"));
+    }
+}
