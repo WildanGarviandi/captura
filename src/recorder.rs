@@ -113,4 +113,35 @@ mod tests {
             "/tmp/screen.webm"
         );
     }
+
+    #[test]
+    fn recording_command_builds_wf_recorder_invocation() {
+        let cmd = recording_command("/tmp/out.mp4".to_string(), 30, &Codec::H264, &None);
+        assert_eq!(cmd.get_program(), "wf-recorder");
+        let args: Vec<&std::ffi::OsStr> = cmd.get_args().collect();
+        assert_eq!(
+            args,
+            vec!["-f", "/tmp/out.mp4", "-r", "30", "-c", "libx264"]
+        );
+    }
+
+    #[test]
+    fn recording_command_appends_region_when_selected() {
+        let cmd = recording_command(
+            "/tmp/out.webm".to_string(),
+            60,
+            &Codec::VP9,
+            &Some("0,0 640x480".to_string()),
+        );
+        let args: Vec<&std::ffi::OsStr> = cmd.get_args().collect();
+        assert_eq!(
+            args,
+            vec![
+                "-f", "/tmp/out.webm",
+                "-r", "60",
+                "-c", "libvpx-vp9",
+                "-g", "0,0 640x480",
+            ]
+        );
+    }
 }

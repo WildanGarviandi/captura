@@ -166,6 +166,8 @@ fn stop_recording(app: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicBool;
 
     fn app() -> App {
         App {
@@ -264,5 +266,45 @@ mod tests {
         );
         assert!(app.slurp_installed);
         assert_eq!(app.status, "Install failed: permission denied");
+    }
+
+    #[test]
+    fn tick_without_stop_flag_is_a_noop() {
+        let mut app = app();
+        app.is_recording = true;
+
+        apply(&mut app, Message::Tick);
+
+        assert!(app.is_recording);
+        assert_eq!(app.status, "Ready");
+    }
+
+    #[test]
+    fn tick_clears_flag_even_when_not_recording() {
+        let mut app = app();
+        let flag = Arc::new(AtomicBool::new(true));
+        app.notification_stop_flag = Some(Arc::clone(&flag));
+        app.is_recording = false;
+
+        apply(&mut app, Message::Tick);
+
+        assert!(!flag.load(Ordering::Relaxed));
+        assert!(!app.is_recording);
+        assert_eq!(app.status, "Ready");
+    }
+
+    #[test]
+    fn tick_stops_active_recording_when_flag_set() {
+        let mut app = app();
+        let flag = Arc::new(AtomicBool::new(true));
+        app.notification_stop_flag = Some(Arc::clone(&flag));
+        app.is_recording = true;
+
+        apply(&mut app, Message::Tick);
+
+        assert!(!flag.load(Ordering::Relaxed));
+        assert!(!app.is_recording);
+        assert!(app.notification_stop_flag.is_none());
+        assert_eq!(app.status, "Recording stopped from notification");
     }
 }
